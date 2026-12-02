@@ -451,6 +451,7 @@ public final class CompositionImageEssenceDescriptorModel {
                                         imageEssencedescriptorID.toString()));
                     } else {
                         Map<RGBAComponentType, Integer> componentMap = new HashMap<>();
+                        List<RGBAComponentType> componentOrder = new ArrayList<>();
                         for (DOMNodeObjectModel domNodeObjectModel : rgbaComponents) {
                             String code = domNodeObjectModel.getFieldAsString(regXMLLibDictionary.getTypeFieldNameFromURN(rgbaComponentUL, codeUL));
                             if (code == null) {
@@ -478,6 +479,7 @@ public final class CompositionImageEssenceDescriptorModel {
                                                         imageEssencedescriptorID.toString(), code, pixelBitDepth));
                                     }
                                 }
+                                componentOrder.add(codeValue);
                                 if (componentMap.containsKey(codeValue)) {
                                     Integer count = componentMap.get(codeValue);
                                     componentMap.put(codeValue, count + 1);
@@ -487,6 +489,7 @@ public final class CompositionImageEssenceDescriptorModel {
 
                             }
                         }
+                        validateJ2CLayoutComponentOrder(colorModel, componentOrder);
                         componentMap.entrySet().stream().forEach(
                                 e -> {
                                     if (e.getKey().equals(RGBAComponentType.Null)) {
@@ -515,6 +518,41 @@ public final class CompositionImageEssenceDescriptorModel {
             }
         }
         return refPixelBitDepth != null ? refPixelBitDepth : 0;
+    }
+
+    /**
+     * ST 2067-20 requires the J2CLayout to be {R, G, B, 0...} or {Y, U, V, 0...}. The checks above only count
+     * the components, so this reports a layout that has the right components in the wrong order.
+     */
+    private void validateJ2CLayoutComponentOrder(@Nonnull ColorModel colorModel, @Nonnull List<RGBAComponentType> componentOrder) {
+        List<RGBAComponentType> expected;
+        if (colorModel.equals(ColorModel.RGB)) {
+            expected = List.of(RGBAComponentType.Red, RGBAComponentType.Green, RGBAComponentType.Blue);
+        } else if (colorModel.equals(ColorModel.YUV)) {
+            expected = List.of(RGBAComponentType.Luma, RGBAComponentType.ChromaU, RGBAComponentType.ChromaV);
+        } else {
+            return;
+        }
+
+        List<RGBAComponentType> actual = new ArrayList<>();
+        for (RGBAComponentType type : componentOrder) {
+            if (!type.equals(Null)) {
+                actual.add(type);
+            }
+        }
+        // Missing, repeated or unexpected components are reported separately
+        if (actual.size() != expected.size() || !actual.containsAll(expected)) {
+            return;
+        }
+
+        boolean nullsFollow = componentOrder.size() >= expected.size()
+                && componentOrder.subList(0, expected.size()).equals(actual);
+        if (!actual.equals(expected) || !nullsFollow) {
+            imfErrorLogger.addError(IMFErrorLogger.IMFErrors.ErrorCodes.APPLICATION_COMPOSITION_ERROR,
+                    IMFErrorLogger.IMFErrors.ErrorLevels.NON_FATAL,
+                    String.format("EssenceDescriptor with ID %s and ColorModel %s has RGBAComponents in J2CLayout in the order %s, expected %s followed by Null components",
+                            imageEssencedescriptorID.toString(), colorModel.name(), componentOrder, expected));
+        }
     }
 
     private @Nonnull Quantization parseQuantization(@Nonnull ColorModel colorModel, @Nonnull Integer pixelBitDepth) {
