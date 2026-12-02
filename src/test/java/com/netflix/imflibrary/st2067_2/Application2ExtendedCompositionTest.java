@@ -298,4 +298,27 @@ public class Application2ExtendedCompositionTest
         Assert.assertEquals(imfErrorLogger.getErrors().size(), 2);
     }
 
+
+    private static long j2cLayoutOrderErrors(String resource) throws IOException {
+        Path inputFile = TestHelper.findResourceByPath(resource);
+        IMFErrorLogger imfErrorLogger = new IMFErrorLoggerImpl();
+        IMFCompositionPlaylist imfCompositionPlaylist = new IMFCompositionPlaylist(inputFile);
+        imfErrorLogger.addAllErrors(imfCompositionPlaylist.getErrors());
+        imfErrorLogger.addAllErrors(IMPValidator.validateComposition(imfCompositionPlaylist, null));
+        return imfErrorLogger.getErrors().stream()
+                .filter(e -> e.getErrorDescription().contains("RGBAComponents in J2CLayout in the order"))
+                .count();
+    }
+
+    @Test
+    public void app2ExtendedCompositionJ2CLayoutOrderYUVTest() throws IOException {
+        Assert.assertEquals(j2cLayoutOrderErrors("TestIMP/Application2Extended/CPL_BLACKL_202_1080p_REC709_178_ENG_fe8cf2f4-1bcd-4145-8f72-6775af4038c4.xml"), 0);
+        Assert.assertEquals(j2cLayoutOrderErrors("TestIMP/Application2Extended/CPL_BLACKL_202_1080p_REC709_178_ENG_fe8cf2f4-1bcd-4145-8f72-6775af4038c4_J2CLayoutOrderError.xml"), 1);
+    }
+
+    @Test
+    public void app2ExtendedCompositionJ2CLayoutOrderRGBTest() throws IOException {
+        Assert.assertEquals(j2cLayoutOrderErrors("TestIMP/Application2Extended/CPL_0eb3d1b9-b77b-4d3f-bbe5-7c69b15dca85.xml"), 0);
+        Assert.assertEquals(j2cLayoutOrderErrors("TestIMP/Application2Extended/CPL_0eb3d1b9-b77b-4d3f-bbe5-7c69b15dca85_J2CLayoutOrderError.xml"), 1);
+    }
 }
