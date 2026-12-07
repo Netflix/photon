@@ -540,14 +540,17 @@ public final class CompositionImageEssenceDescriptorModel {
                 actual.add(type);
             }
         }
-        // Missing, repeated or unexpected components are reported separately
-        if (actual.size() != expected.size() || !actual.containsAll(expected)) {
+        // Repeated or unexpected components are already reported by the checks above
+        if (!expected.containsAll(actual) || actual.stream().distinct().count() != actual.size()) {
             return;
         }
 
-        boolean nullsFollow = componentOrder.size() >= expected.size()
-                && componentOrder.subList(0, expected.size()).equals(actual);
-        if (!actual.equals(expected) || !nullsFollow) {
+        // Otherwise the layout must be exactly the expected components in order, then Null components. This also
+        // covers a missing component or missing Null padding, which the checks above let through.
+        boolean valid = actual.equals(expected)
+                && componentOrder.subList(0, expected.size()).equals(expected)
+                && componentOrder.size() > expected.size();
+        if (!valid) {
             imfErrorLogger.addError(IMFErrorLogger.IMFErrors.ErrorCodes.APPLICATION_COMPOSITION_ERROR,
                     IMFErrorLogger.IMFErrors.ErrorLevels.NON_FATAL,
                     String.format("EssenceDescriptor with ID %s and ColorModel %s has RGBAComponents in J2CLayout in the order %s, expected %s followed by Null components",
