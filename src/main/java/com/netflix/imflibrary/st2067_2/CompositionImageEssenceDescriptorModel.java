@@ -525,12 +525,8 @@ public final class CompositionImageEssenceDescriptorModel {
      * the components, so this reports a layout that has the right components in the wrong order.
      */
     private void validateJ2CLayoutComponentOrder(@Nonnull ColorModel colorModel, @Nonnull List<RGBAComponentType> componentOrder) {
-        List<RGBAComponentType> expected;
-        if (colorModel.equals(ColorModel.RGB)) {
-            expected = List.of(RGBAComponentType.Red, RGBAComponentType.Green, RGBAComponentType.Blue);
-        } else if (colorModel.equals(ColorModel.YUV)) {
-            expected = List.of(RGBAComponentType.Luma, RGBAComponentType.ChromaU, RGBAComponentType.ChromaV);
-        } else {
+        List<RGBAComponentType> expected = ComponentLayout.fromColorModel(colorModel).getComponentOrder();
+        if (expected.isEmpty()) {
             return;
         }
 
