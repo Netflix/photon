@@ -196,17 +196,28 @@ public class IMFApp2E5EDConstraintsValidator extends IMFApp2EConstraintsValidato
         if (JPEG2000.isAPP2HT(essenceCoding))
             return validateHTConstraints(imageDescriptor.getJ2KHeaderParameters());
 
+        // The J2K profile definition (ISO/IEC 15444-1) sets the hard upper bounds. The Application #2E
+        // text only lists the dimensions implementations must support, so smaller frames are not
+        // prohibited, just flagged as potentially unsupported.
         if (JPEG2000.isIMF8KProfile(essenceCoding)) {
-            if (!(width > 4096 && width <= 8192 && height > 0 && height <= 6224)) {
+            if (!(width > 0 && width <= 8192 && height > 0 && height <= 6224)) {
                 imfErrorLogger.addError(IMFErrorLogger.IMFErrors.ErrorCodes.IMF_ESSENCE_COMPONENT_ERROR,
                         IMFErrorLogger.IMFErrors.ErrorLevels.NON_FATAL,
                         String.format("JPEG 2000 IMF 8K Profile does not support image resolution (%d/%d)", width, height));
+            } else if (width < 4097) {
+                imfErrorLogger.addError(IMFErrorLogger.IMFErrors.ErrorCodes.IMF_ESSENCE_COMPONENT_ERROR,
+                        IMFErrorLogger.IMFErrors.ErrorLevels.WARNING,
+                        String.format("Image resolution (%d/%d) may not be supported by implementations.", width, height));
             }
         } else if (JPEG2000.isIMF4KProfile(essenceCoding)) {
-            if (!(width > 2048 && width <= 4096 && height > 0 && height <= 3112)) {
+            if (!(width > 0 && width <= 4096 && height > 0 && height <= 3112)) {
                 imfErrorLogger.addError(IMFErrorLogger.IMFErrors.ErrorCodes.IMF_ESSENCE_COMPONENT_ERROR,
                         IMFErrorLogger.IMFErrors.ErrorLevels.NON_FATAL,
                         String.format("JPEG 2000 IMF 4K Profile does not support image resolution (%d/%d)", width, height));
+            } else if (width < 2049) {
+                imfErrorLogger.addError(IMFErrorLogger.IMFErrors.ErrorCodes.IMF_ESSENCE_COMPONENT_ERROR,
+                        IMFErrorLogger.IMFErrors.ErrorLevels.WARNING,
+                        String.format("Image resolution (%d/%d) may not be supported by implementations.", width, height));
             }
         } else if (JPEG2000.isIMF2KProfile(essenceCoding)) {
             if (!(width > 0 && width <= 2048 && height > 0 && height <= 1556)) {

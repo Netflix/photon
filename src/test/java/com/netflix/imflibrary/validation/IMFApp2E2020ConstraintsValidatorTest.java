@@ -111,4 +111,32 @@ public class IMFApp2E2020ConstraintsValidatorTest
 
         Assert.assertNotEquals(logger.getErrors().size(), 0);
     }
+
+    /**
+     * Vertical 1080x1920 image essence signaled with the 4K IMF Single Tile Lossy Profile: within the profile's
+     * upper bounds, so it is accepted, but flagged as potentially unsupported by implementations.
+     */
+    @Test
+    public void VerticalHD4KProfileResolutionIsSupported() throws IOException
+    {
+        IMFErrorLogger logger = validate("TestIMP/Application2E2020/CPL_vertical_HD_IMF_Profile_4k_63c1d0ee-969a-474d-8ae9-3ee9a1c85266.xml");
+
+        Assert.assertTrue(logger.getErrors().stream()
+                .noneMatch(e -> e.getErrorDescription().contains("does not support image resolution")));
+        Assert.assertTrue(logger.getErrors().stream()
+                .anyMatch(e -> e.getErrorDescription().contains("may not be supported")));
+    }
+
+    private static IMFErrorLogger validate(String resource) throws IOException
+    {
+        Path inputFile = TestHelper.findResourceByPath(resource);
+        IMFErrorLogger logger = new IMFErrorLoggerImpl();
+
+        IMFCompositionPlaylist imfCompositionPlaylist = new IMFCompositionPlaylist(inputFile);
+        logger.addAllErrors(imfCompositionPlaylist.getErrors());
+        logger.addAllErrors(IMPValidator.validateComposition(imfCompositionPlaylist, null));
+
+        logger.getErrors().forEach(e -> System.out.println(e.getErrorDescription()));
+        return logger;
+    }
 }
