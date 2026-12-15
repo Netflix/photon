@@ -94,5 +94,68 @@ public class IMFApp2E2021ConstraintsValidatorTest
         Assert.assertEquals(logger.getErrors().size(), 4);
     }
 
+    /**
+     * Vertical (portrait) 1080x1920 image essence signaled with the 4K IMF Single Tile Lossy Profile
+     * (Rsiz 0x0513, picture coding UL ...03010307 = 4K M3S1). ISO/IEC 15444-1:2024 Table A.51 limits the 4K IMF
+     * profile only by upper bounds (Xsiz <= 4096, Ysiz <= 3112), so this resolution is permitted.
+     */
+    @Test
+    public void VerticalHD4KProfileResolutionIsSupported() throws IOException
+    {
+        Path inputFile = TestHelper.findResourceByPath("TestIMP/Application2E2021/CPL_vertical_HD_IMF_Profile_4k_adfefa60-9dc2-4ec4-a878-6bb75809a58e.xml");
+        IMFErrorLogger logger = new IMFErrorLoggerImpl();
+
+        IMFCompositionPlaylist imfCompositionPlaylist = new IMFCompositionPlaylist(inputFile);
+        logger.addAllErrors(imfCompositionPlaylist.getErrors());
+        logger.addAllErrors(IMPValidator.validateComposition(imfCompositionPlaylist, null));
+
+        logger.getErrors().forEach(e -> System.out.println(e.getErrorDescription()));
+        Assert.assertTrue(logger.getErrors().stream()
+                .noneMatch(e -> e.getErrorDescription().contains("does not support image resolution")));
+        Assert.assertTrue(logger.getErrors().stream()
+                .anyMatch(e -> e.getErrorDescription().contains("may not be supported")));
+    }
+
+    /**
+     * Vertical (portrait) 2160x3840 image essence signaled with the 4K IMF Single Tile Lossy Profile.
+     * The resolution exceeds both the max permitted height of App #2E 2021, and the max permitted height
+     * of the J2K Profile.
+     */
+    @Test
+    public void VerticalUHD4KProfileResolutionIsNotSupported() throws IOException
+    {
+        Path inputFile = TestHelper.findResourceByPath("TestIMP/Application2E2021/CPL_vertical_UHD_IMF_Profile_4k_adfefa60-9dc2-4ec4-a878-6bb75809a58e.xml");
+        IMFErrorLogger logger = new IMFErrorLoggerImpl();
+
+        IMFCompositionPlaylist imfCompositionPlaylist = new IMFCompositionPlaylist(inputFile);
+        logger.addAllErrors(imfCompositionPlaylist.getErrors());
+        logger.addAllErrors(IMPValidator.validateComposition(imfCompositionPlaylist, null));
+
+        logger.getErrors().forEach(e -> System.out.println(e.getErrorDescription()));
+        Assert.assertTrue(logger.getErrors().stream()
+                .anyMatch(e -> e.getErrorDescription().contains("does not support image resolution")));
+        Assert.assertTrue(logger.getErrors().stream()
+                .anyMatch(e -> e.getErrorDescription().contains("Invalid combination")));
+    }
+
+    /**
+     * Vertical 1080x1920 image essence signaled with the Broadcast Contribution Single Tile Profile Level 3
+     * (Rsiz 0x0103). ST 2067-21 Table 5 permits Broadcast Contribution profiles up to 3840x2160, so this resolution
+     * is within the profile.
+     */
+    @Test
+    public void VerticalHDBroadcastProfileResolutionIsSupported() throws IOException
+    {
+        Path inputFile = TestHelper.findResourceByPath("TestIMP/Application2E2021/CPL_vertical_HD_BCP_3f6ac5f5-214f-4997-a159-95e8ee4aa2c9.xml");
+        IMFErrorLogger logger = new IMFErrorLoggerImpl();
+
+        IMFCompositionPlaylist imfCompositionPlaylist = new IMFCompositionPlaylist(inputFile);
+        logger.addAllErrors(imfCompositionPlaylist.getErrors());
+        logger.addAllErrors(IMPValidator.validateComposition(imfCompositionPlaylist, null));
+
+        logger.getErrors().forEach(e -> System.out.println(e.getErrorDescription()));
+        Assert.assertEquals(logger.getErrors().size(), 0);
+    }
+
 
 }
