@@ -273,4 +273,34 @@ public enum Colorimetry {
             return componentTypeSet;
         }
     }
+
+    /**
+     * The component order ST 2067-20 requires in a J2CLayout for a color model: the components of the model, in
+     * order, ahead of any Null padding.
+     */
+    public static enum ComponentLayout {
+        RGB(List.of(RGBAComponentType.Red, RGBAComponentType.Green, RGBAComponentType.Blue)),
+        YUV(List.of(RGBAComponentType.Luma, RGBAComponentType.ChromaU, RGBAComponentType.ChromaV)),
+        Unknown(List.of());
+        private final List<RGBAComponentType> componentOrder;
+
+        ComponentLayout(@Nonnull List<RGBAComponentType> componentOrder) {
+            this.componentOrder = componentOrder;
+        }
+
+        public @Nonnull List<RGBAComponentType> getComponentOrder() {
+            return componentOrder;
+        }
+
+        public static @Nonnull ComponentLayout fromColorModel(@Nonnull ColorModel colorModel) {
+            switch (colorModel) {
+                case RGB:
+                    return RGB;
+                case YUV:
+                    return YUV;
+                default:
+                    return Unknown;
+            }
+        }
+    }
 }
