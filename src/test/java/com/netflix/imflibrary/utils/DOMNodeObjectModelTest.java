@@ -20,6 +20,7 @@ import javax.xml.parsers.ParserConfigurationException;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -81,6 +82,39 @@ public class DOMNodeObjectModelTest {
             essenceDescriptorDOMNodeObjectModels1.add(new DOMNodeObjectModel(node));
         }
         return essenceDescriptorDOMNodeObjectModels1;
+    }
+
+    private static DOMNodeObjectModel descriptor(String namespace, String field, String... values)
+            throws ParserConfigurationException {
+        Document document = DocumentBuilderFactory.newInstance().newDocumentBuilder().newDocument();
+        Node descriptor = document.createElementNS(namespace, "RGBADescriptor");
+        for (String value : values) {
+            Node subDescriptor = descriptor.appendChild(document.createElementNS(namespace, "JPEG2000SubDescriptor"));
+            Node element = subDescriptor.appendChild(document.createElementNS(namespace, field));
+            element.appendChild(document.createTextNode(value));
+        }
+        return DOMNodeObjectModel.createDOMNodeObjectModelIgnoreSet(new DOMNodeObjectModel(descriptor), Collections.emptySet());
+    }
+
+    @Test
+    public void quantizationDefaultComparesHexBytes() throws ParserConfigurationException {
+        String namespace = "http://www.smpte-ra.org/reg/335/2012";
+        String field = "QuantizationDefault";
+        DOMNodeObjectModel cpl = descriptor(namespace, field, "228F1E8EEA");
+        DOMNodeObjectModel mxf = descriptor(namespace, field, "228f1e8eea");
+        Assert.assertEquals(cpl, mxf);
+        Assert.assertEquals(cpl.hashCode(), mxf.hashCode());
+        Assert.assertNotEquals(cpl, descriptor(namespace, field, "228f1e8eeb"));
+        Assert.assertNotEquals(cpl, descriptor(namespace, field, "228F1E8EEA", "228f1e8eea"));
+    }
+
+    @Test
+    public void comparisonKeepsOtherTextCaseSensitive() throws ParserConfigurationException {
+        String namespace = "http://www.smpte-ra.org/reg/335/2012";
+        String field = "QuantizationDefault";
+        Assert.assertNotEquals(descriptor(namespace, "Name", "AB"), descriptor(namespace, "Name", "ab"));
+        Assert.assertNotEquals(descriptor("urn:other", field, "AB"), descriptor("urn:other", field, "ab"));
+        Assert.assertNotEquals(descriptor(namespace, field, "AX"), descriptor(namespace, field, "ax"));
     }
 
     @Test
