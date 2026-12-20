@@ -35,6 +35,7 @@ import java.util.HashSet;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -142,6 +143,22 @@ public class DOMNodeObjectModel {
         this.fieldsLocalNameMap.putAll(fieldsLocalNamesMap);
     }
 
+    private static Map<String, Integer> comparisonValues(DOMNodeElementTuple field, Map<String, Integer> values) {
+        if (!"QuantizationDefault".equals(field.getLocalName())
+                || !"http://www.smpte-ra.org/reg/335/2012".equals(field.getNamespaceURI())) {
+            return values;
+        }
+
+        // RegXML represents the JPEG 2000 QCD bytes as hex. The CPL and MXF may use different casing.
+        Map<String, Integer> normalized = new HashMap<>();
+        values.forEach((value, count) -> {
+            String key = value.length() % 2 == 0 && value.matches("[0-9A-Fa-f]+")
+                    ? value.toLowerCase(Locale.ROOT) : value;
+            normalized.merge(key, count, Integer::sum);
+        });
+        return normalized;
+    }
+
     /**
      * A static factory method that will create a DOMNodeObjectModel without the fields that were set to be ignored
      * @param domNodeObjectModel a DOMNodeObjectModel object to derive the statically constructed model from
@@ -155,7 +172,7 @@ public class DOMNodeObjectModel {
         Map<DOMNodeElementTuple, Map<String, Integer>> thisFields = new HashMap<>();
         for(Map.Entry<DOMNodeElementTuple, Map<String, Integer>> entry : domNodeObjectModel.getFields().entrySet()){
             if(!ignoreSet.contains(entry.getKey().getLocalName())){
-                thisFields.put(entry.getKey(), entry.getValue());
+                thisFields.put(entry.getKey(), comparisonValues(entry.getKey(), entry.getValue()));
             }
         }
 
@@ -174,7 +191,7 @@ public class DOMNodeObjectModel {
                 DOMNodeObjectModel child = entry.getKey().createDOMNodeObjectModelIgnoreSet(entry.getKey(), ignoreSet);
                 if (child.getChildrenDOMNodes().size() > 0
                         || child.getFields().size() > 0) {
-                    childrenDOMNodes.put(child, entry.getValue());
+                    childrenDOMNodes.merge(child, entry.getValue(), Integer::sum);
                 }
             }
         }
